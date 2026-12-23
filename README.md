@@ -31,7 +31,7 @@ Hotkey-triggered full-screen screenshot assistant for **Hyprland (Wayland)**. Pr
 ## Quick Start
 
 ```bash
-git clone https://github.com/Rayten225/snap-ask.git snap-ask
+git clone https://github.com/0xDeVoid/snap-ask.git snap-ask
 cd snap-ask
 chmod +x install.sh bin/snap-ask bin/snap-stop
 ./install.sh
