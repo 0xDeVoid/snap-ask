@@ -1,0 +1,75 @@
+# snap-ask
+
+[English](README.md) | **Русский**
+
+Скриншот-ассистент по горячей клавише для **Hyprland (Wayland)**. Нажимаешь комбинацию — делается скриншот всего экрана, улетает в локальный AI CLI (`agy`, `codex` или `claude`), а обратно прилетает короткий ответ в одну строку прямо в системное уведомление — без сохранения мусорных чатов в истории.
+
+## Возможности
+
+- **Поддержка трёх CLI-бэкендов**:
+  - **Antigravity (`agy`)** — автоматически удаляет временный чат после каждого запроса (`conversations list --limit 0` + `conversations clean --yes`).
+  - **OpenAI Codex (`codex`)** — использует `codex exec --ephemeral --image` в режиме `read-only` (без сохранения сессий на диск).
+  - **Claude Code (`claude`)** — использует `claude -p --no-session-persistence --allowedTools Read`.
+- **Свои горячие клавиши**: в установщике можно задать любую комбинацию для запроса и экстренной остановки.
+- **Максимально короткий формат**:
+  - один вариант (radio) -> только буква (`a`);
+  - несколько вариантов (чекбоксы) -> `b+d`, `a+d+e`;
+  - верно/неверно -> `1+ 2- 3- 4+ 5- 6+ 7-`;
+  - сопоставление с категориями -> короткие однозначные коды (`1ц 2псу 3псу 4ф`).
+- **Экстренная остановка (`snap-stop`)**: мгновенно завершает активный запрос и сбрасывает файлы состояния.
+- **Без зависаний `flock`**: перед вызовом `wl-copy` закрывается унаследованный дескриптор лок-файла (`9>&-`), поэтому повторные нажатия всегда работают.
+- **Чистая установка и удаление**: управляет только своим размеченным блоком в `~/.config/hypr/config/keybinds.lua` или `~/.config/hypr/hyprland.conf`.
+- **Опциональные фичи только для Serpantinum**:
+  - Базовый сценарий (хоткей -> скрин -> AI CLI -> `notify-send`) работает на **любом** Hyprland (Wayland).
+  - Индикатор статуса вместо раскладки `RU`/`EN` (кружок загрузки / красный крестик на 5 сек) и **тихий режим в часах** (чтение `notifications.dnd` из `~/.config/serpantinum/settings.json`, вывод ответа в матричные часы `BadgeFace.qml` или системным шрифтом на любом другом циферблате `TimeDateFace.qml` на 5 сек) работают **только на Serpantinum (Quickshell)** при наличии соответствующих QML-патчей. Другие статус-бары могут просто читать `/tmp/snap-ask.state` и `/tmp/snap-ask.answer`.
+
+## Требования
+
+- Linux + Wayland + **Hyprland**
+- `grim`
+- `notify-send` (`libnotify`)
+- `python3`
+- `wl-copy` (`wl-clipboard`, опционально)
+- Хотя бы один установленный и авторизованный AI CLI: `agy`, `codex` или `claude`
+
+## Быстрый старт
+
+```bash
+git clone https://github.com/Rayten225/snap-ask.git snap-ask
+cd snap-ask
+chmod +x install.sh bin/snap-ask bin/snap-stop
+./install.sh
+```
+
+Интерактивное меню позволяет:
+1. **Установить / перенастроить** — автоопределение CLI, выбор бэкенда, горячих клавиш, лимита символов и копирования в буфер.
+2. **Удалить** — остановить активные процессы, удалить скрипты, убрать только размеченный блок биндов из Hyprland, очистить `/tmp/snap-ask.*` и по желанию удалить `~/.config/snap-ask`.
+3. **Статус** — проверить установленные файлы, активный конфиг и найденные CLI.
+
+## Запуск без меню (флаги)
+
+```bash
+./install.sh --lang ru --install --backend codex --ask-key "CTRL + slash" --stop-key "CTRL + apostrophe"
+./install.sh --lang ru --status
+./install.sh --lang ru --uninstall --purge
+```
+
+## Конфигурация
+
+Хранится в `~/.config/snap-ask/config.env`:
+
+```bash
+BACKEND="agy"              # agy | codex | claude
+ASK_KEY="CTRL + slash"
+STOP_KEY="CTRL + apostrophe"
+MAX_LEN_NORMAL=44
+MAX_LEN_SILENT=30
+COPY_CLIPBOARD=1
+TIMEOUT_SECS=60
+```
+
+## Файлы состояния
+
+- `/tmp/snap-ask.state` — `idle` | `loading` | `error` (удобно для индикатора в статус-баре)
+- `/tmp/snap-ask.answer` — последний ответ в тихом режиме
+- `/tmp/snap-ask.log` — stderr последнего запуска для отладки

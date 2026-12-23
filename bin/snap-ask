@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/snap-ask/config.env"
+
+# Defaults (overridden by config.env)
+BACKEND="agy"
+MAX_LEN_NORMAL=44
+MAX_LEN_SILENT=30
+COPY_CLIPBOARD=1
+TIMEOUT_SECS=60
+NOTIF_TIMEOUT_MS=12000
+NOTIF_ID=9911
+SERP_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json"
+AGY_BIN=""
+CODEX_BIN=""
+CLAUDE_BIN=""
+CODEX_MODEL=""
+CLAUDE_MODEL=""
+
+if [[ -f "$CONFIG_FILE" ]]; then
+    # shellcheck source=/dev/null
+    source "$CONFIG_FILE"
+fi
+
+LOCK="/tmp/snap-ask.lock"
+IMG="/tmp/snap-ask.png"
+LOG="/tmp/snap-ask.log"
+STATE="/tmp/snap-ask.state"
+ANSWER_FILE="/tmp/snap-ask.answer"
+
+resolve_bin() {
+    local configured="$1"
+    local fallback="$2"
+    if [[ -n "$configured" && -x "$configured" ]]; then
+        printf '%s' "$configured"
+    elif command -v "$fallback" >/dev/null 2>&1; then
+        command -v "$fallback"
+    else
+        printf ''
+    fi
+}
+
+is_silent() {
+    [[ -f "$SERP_CFG" ]] || { echo "0"; return; }
+    python3 -c '
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        cfg = json.load(f)
+    print("1" if cfg.get("notifications", {}).get("dnd") else "0")
+except Exception:
+    print("0")
+' "$SERP_CFG" 2>/dev/null || echo "0"
+}
+
+list_agy_ids() {
+    local bin="$1"
+    "$bin" conversations list --limit 0 2>/dev/null \
+        | awk '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[[:space:]]/ { print $1 }' \
+        | sort -u || true
+}
+
+set_state() {
+    printf '%s\n' "$1" > "$STATE"
+}
+
+exec 9>"$LOCK"
+if ! flock -n 9; then
+    exit 0
+fi
+
+STATUS="error"
+BEFORE_IDS=""
+AFTER_IDS=""
+AGY_EXEC="$(resolve_bin "$AGY_BIN" "agy")"
+CODEX_EXEC="$(resolve_bin "$CODEX_BIN" "codex")"
+CLAUDE_EXEC="$(resolve_bin "$CLAUDE_BIN" "claude")"
+
+cleanup() {
+    rm -f "$IMG"
+    if [[ "$BACKEND" == "agy" && -n "$AGY_EXEC" && -n "$BEFORE_IDS" && -f "$BEFORE_IDS" ]]; then
+        AFTER_IDS="$(mktemp)"
+        list_agy_ids "$AGY_EXEC" > "$AFTER_IDS"
+        local new_ids
+        new_ids="$(comm -13 "$BEFORE_IDS" "$AFTER_IDS" || true)"
+        if [[ -n "$new_ids" ]]; then
+            while IFS= read -r cid; do
+                [[ -n "$cid" ]] && "$AGY_EXEC" conversations clean --yes "$cid" >/dev/null 2>&1 || true
+            done <<< "$new_ids"
+        fi
+        rm -f "$BEFORE_IDS" "$AFTER_IDS"
+    fi
+    set_state "$STATUS"
+}
+trap 'STATUS=idle; exit 0' TERM INT
+trap cleanup EXIT
+
+set_state "loading"
+
+if [[ "$BACKEND" == "agy" && -n "$AGY_EXEC" ]]; then
+    BEFORE_IDS="$(mktemp)"
+    list_agy_ids "$AGY_EXEC" > "$BEFORE_IDS"
+fi
+
+# Full-screen capture (close fd 9 for wl-copy so it never holds flock)
+grim "$IMG"
+if [[ "$COPY_CLIPBOARD" == "1" ]]; then
+    wl-copy -t image/png < "$IMG" 9>&- 2>/dev/null || true
+fi
+
+SILENT="$(is_silent)"
+if [[ "$SILENT" == "1" ]]; then
+    MAX_LEN="$MAX_LEN_SILENT"
+else
+    MAX_LEN="$MAX_LEN_NORMAL"
+fi
+
+build_prompt() {
+    local image_hint="$1"
+    cat <<EOF
+${image_hint}There is a question or test on the screen. Return ONLY the answer on a single line, strictly <= ${MAX_LEN} characters, no explanations, no markdown, no quotes, no trailing period. Format rules:
+- Single choice (radio a/b/c/d/e/f): ONLY the single letter, e.g.: a
+- Multiple choice (checkboxes): letters joined with +, e.g.: b+d or a+d+e
+- True/False items: number and +/-, e.g.: 1+ 2- 3- 4+ 5- 6+ 7-
+- Category matching: number and short unambiguous code, e.g.: 1ц 2псу 3псу 4ф
+- Short text answer: <= ${MAX_LEN} chars with clear abbreviations.
+EOF
+}
+
+RAW=""
+case "$BACKEND" in
+    agy)
+        if [[ -z "$AGY_EXEC" ]]; then
+            echo "agy CLI not found" > "$LOG"
+            exit 1
+        fi
+        PROMPT="$(build_prompt "Read the screenshot $IMG using read_file. ")"
+        RAW="$("$AGY_EXEC" -p "$PROMPT" --effort low --dangerously-skip-permissions --disable-slash-commands --print-timeout "${TIMEOUT_SECS}s" 9>&- 2>"$LOG" || true)"
+        ;;
+    codex)
+        if [[ -z "$CODEX_EXEC" ]]; then
+            echo "codex CLI not found" > "$LOG"
+            exit 1
+        fi
+        PROMPT="$(build_prompt "")"
+        CODEX_ARGS=(exec --ephemeral --skip-git-repo-check --color never -s read-only -i "$IMG")
+        [[ -n "$CODEX_MODEL" ]] && CODEX_ARGS+=(-m "$CODEX_MODEL")
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$CODEX_EXEC" "${CODEX_ARGS[@]}" "$PROMPT" 9>&- 2>"$LOG" || true)"
+        ;;
+    claude)
+        if [[ -z "$CLAUDE_EXEC" ]]; then
+            echo "claude CLI not found" > "$LOG"
+            exit 1
+        fi
+        PROMPT="$(build_prompt "Read the screenshot file $IMG using the Read tool. ")"
+        CLAUDE_ARGS=(-p "$PROMPT" --no-session-persistence --output-format text --allowedTools Read)
+        [[ -n "$CLAUDE_MODEL" ]] && CLAUDE_ARGS+=(--model "$CLAUDE_MODEL")
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$CLAUDE_EXEC" "${CLAUDE_ARGS[@]}" 9>&- 2>"$LOG" || true)"
+        ;;
+    *)
+        echo "Unknown backend: $BACKEND" > "$LOG"
+        exit 1
+        ;;
+esac
+
+ANSWER="$(python3 -c '
+import re, sys
+raw = sys.stdin.read()
+max_len = int(sys.argv[1])
+lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+text = lines[-1] if lines else ""
+text = re.sub(r"\s+", " ", text).strip().strip("\"`")
+if len(text) > max_len:
+    text = text[:max_len].rstrip()
+print(text, end="")
+' "$MAX_LEN" <<< "$RAW")"
+
+if [[ -z "$ANSWER" ]]; then
+    STATUS="error"
+    exit 1
+fi
+
+STATUS="idle"
+if [[ "$SILENT" == "1" ]]; then
+    # Trigger FileView reload even when answer repeats
+    printf '\n' > "$ANSWER_FILE"
+    sleep 0.05
+    printf '%s\n' "$ANSWER" > "$ANSWER_FILE"
+else
+    notify-send -r "$NOTIF_ID" -t "$NOTIF_TIMEOUT_MS" "Answer" "$ANSWER"
+fi

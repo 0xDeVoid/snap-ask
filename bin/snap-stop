@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+
+# Kill active snap-ask and its child processes
+for pid in $(pgrep -f "$HOME/.local/bin/snap-ask" || true); do
+    if [[ "$pid" != "$$" ]]; then
+        pkill -TERM -P "$pid" 2>/dev/null || true
+        kill -TERM "$pid" 2>/dev/null || true
+    fi
+done
+
+# Catch detached backend processes targeting /tmp/snap-ask.png
+pkill -TERM -f 'agy-real.*/tmp/snap-ask\.png' 2>/dev/null || true
+pkill -TERM -f 'codex.*/tmp/snap-ask\.png' 2>/dev/null || true
+pkill -TERM -f 'claude.*/tmp/snap-ask\.png' 2>/dev/null || true
+
+rm -f /tmp/snap-ask.png
+printf 'idle\n' > /tmp/snap-ask.state
+printf '\n' > /tmp/snap-ask.answer

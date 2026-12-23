@@ -1,0 +1,6 @@
+# Logs & temp runtime files
+*.log
+*.tmp
+*.bak
+.DS_Store
+/tmp/
