@@ -48,6 +48,7 @@ The interactive CLI menu lets you:
 
 ```bash
 ./install.sh --install --backend codex --ask-key "CTRL + slash" --stop-key "CTRL + apostrophe"
+./install.sh --patch-bar   # re-apply Serpantinum QML patches after a Serpantinum update
 ./install.sh --status
 ./install.sh --uninstall --purge
 ```

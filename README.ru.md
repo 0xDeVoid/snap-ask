@@ -52,6 +52,7 @@ chmod +x install.sh bin/snap-ask bin/snap-stop
 
 ```bash
 ./install.sh --lang ru --install --backend codex --ask-key "CTRL + slash" --stop-key "CTRL + apostrophe"
+./install.sh --lang ru --patch-bar   # перенакатить патчи Serpantinum после обновления бара
 ./install.sh --lang ru --status
 ./install.sh --lang ru --uninstall --purge
 ```

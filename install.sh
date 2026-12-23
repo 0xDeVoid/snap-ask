@@ -62,6 +62,20 @@ detect_hypr_config() {
     fi
 }
 
+reload_serpantinum() {
+    if command -v serpantinum >/dev/null 2>&1; then
+        serpantinum reload >/dev/null 2>&1 && ok "$(tr_msg "Serpantinum reloaded" "Serpantinum перезагружен")" || warn "$(tr_msg "serpantinum reload failed" "не удалось перезагрузить serpantinum")"
+    fi
+}
+
+patch_serpantinum_bar() {
+    local mode="${1:---apply}"
+    local patcher="$SCRIPT_DIR/scripts/patch-serpantinum.py"
+    if [[ -f "$patcher" ]] && command -v serpantinum >/dev/null 2>&1; then
+        python3 "$patcher" "$mode"
+    fi
+}
+
 reload_hyprland() {
     if command -v hyprctl >/dev/null 2>&1 && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
         if hyprctl reload >/dev/null 2>&1; then
@@ -214,6 +228,10 @@ show_status() {
     file="${target#*:}"
     echo
     echo "  Hyprland   : ${mode} ${file}"
+    if [[ -f "$SCRIPT_DIR/scripts/patch-serpantinum.py" ]] && command -v serpantinum >/dev/null 2>&1; then
+        echo
+        python3 "$SCRIPT_DIR/scripts/patch-serpantinum.py" --status
+    fi
 }
 
 prompt_default() {
@@ -326,6 +344,20 @@ EOF
     write_hypr_binds "$ASK_KEY" "$STOP_KEY"
     reload_hyprland
 
+    if command -v serpantinum >/dev/null 2>&1 && [[ -f "$SCRIPT_DIR/scripts/patch-serpantinum.py" ]]; then
+        local patch_ans="y"
+        if [[ "$interactive" == "1" ]]; then
+            read -r -p "$(tr_msg "Patch Serpantinum bar (layout status + silent clock)? [Y/n]: " "Пропатчить бар Serpantinum (статус вместо языка + тихий вывод в часы)? [Y/n]: ")" patch_ans || true
+        fi
+        case "$patch_ans" in
+            n|N|no|NO|н|Н|нет|НЕТ) ;;
+            *)
+                patch_serpantinum_bar --apply
+                reload_serpantinum
+                ;;
+        esac
+    fi
+
     echo
     ok "Done! Backend=$BACKEND | Ask='$ASK_KEY' | Stop='$STOP_KEY'"
     if [[ -z "$(detect_cli "$BACKEND")" ]]; then
@@ -362,6 +394,11 @@ uninstall_flow() {
         fi
     fi
 
+    if command -v serpantinum >/dev/null 2>&1 && [[ -f "$SCRIPT_DIR/scripts/patch-serpantinum.py" ]]; then
+        patch_serpantinum_bar --restore || true
+        reload_serpantinum
+    fi
+
     if [[ -d "$STATE_DIR" ]]; then
         local has_bak=0
         [[ -f "$STATE_DIR/KbFace.qml.bak" || -f "$STATE_DIR/BadgeFace.qml.bak" ]] && has_bak=1
@@ -384,6 +421,7 @@ $(tr_msg "Options:" "Опции:")
   --lang <en|ru>         $(tr_msg "UI language (auto-detected from LANG)" "Язык интерфейса (автоопределение из LANG)")
   --install              $(tr_msg "Run non-interactive install" "Установка без меню")
   --uninstall            $(tr_msg "Uninstall snap-ask" "Удалить snap-ask")
+  --patch-bar            $(tr_msg "Re-apply Serpantinum QML patches after update" "Перенакатить патчи Serpantinum после обновления")
   --purge                $(tr_msg "With --uninstall, also remove config dir" "С --uninstall также удалить конфиг")
   --status               $(tr_msg "Show installation and detected CLI status" "Показать статус установки и CLI")
   --backend <name>       $(tr_msg "Backend: agy | codex | claude | qwen | kimi" "Бэкенд: agy | codex | claude | qwen | kimi")
@@ -410,6 +448,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --install) ACTION="install"; shift ;;
         --uninstall) ACTION="uninstall"; shift ;;
+        --patch-bar) ACTION="patch-bar"; shift ;;
         --status) ACTION="status"; shift ;;
         --purge) PURGE=1; shift ;;
         --backend) ARG_BACKEND="${2:-}"; shift 2 ;;
@@ -426,6 +465,10 @@ case "$ACTION" in
         ;;
     uninstall)
         uninstall_flow "$PURGE" 0
+        ;;
+    patch-bar)
+        patch_serpantinum_bar --apply
+        reload_serpantinum
         ;;
     status)
         show_status
