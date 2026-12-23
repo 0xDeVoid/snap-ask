@@ -17,8 +17,12 @@ SERP_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/settings.json"
 AGY_BIN=""
 CODEX_BIN=""
 CLAUDE_BIN=""
+QWEN_BIN=""
+KIMI_BIN=""
 CODEX_MODEL=""
 CLAUDE_MODEL=""
+QWEN_MODEL=""
+KIMI_MODEL=""
 
 if [[ -f "$CONFIG_FILE" ]]; then
     # shellcheck source=/dev/null
@@ -78,6 +82,8 @@ AFTER_IDS=""
 AGY_EXEC="$(resolve_bin "$AGY_BIN" "agy")"
 CODEX_EXEC="$(resolve_bin "$CODEX_BIN" "codex")"
 CLAUDE_EXEC="$(resolve_bin "$CLAUDE_BIN" "claude")"
+QWEN_EXEC="$(resolve_bin "$QWEN_BIN" "qwen")"
+KIMI_EXEC="$(resolve_bin "$KIMI_BIN" "kimi")"
 
 cleanup() {
     rm -f "$IMG"
@@ -159,6 +165,26 @@ case "$BACKEND" in
         CLAUDE_ARGS=(-p "$PROMPT" --no-session-persistence --output-format text --allowedTools Read)
         [[ -n "$CLAUDE_MODEL" ]] && CLAUDE_ARGS+=(--model "$CLAUDE_MODEL")
         RAW="$(timeout "${TIMEOUT_SECS}s" "$CLAUDE_EXEC" "${CLAUDE_ARGS[@]}" 9>&- 2>"$LOG" || true)"
+        ;;
+    qwen)
+        if [[ -z "$QWEN_EXEC" ]]; then
+            echo "qwen CLI not found" > "$LOG"
+            exit 1
+        fi
+        PROMPT="$(build_prompt "Analyze the screenshot file @$IMG. ")"
+        QWEN_ARGS=(-p "$PROMPT")
+        [[ -n "$QWEN_MODEL" ]] && QWEN_ARGS+=(--model "$QWEN_MODEL")
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$QWEN_EXEC" "${QWEN_ARGS[@]}" 9>&- 2>"$LOG" || true)"
+        ;;
+    kimi)
+        if [[ -z "$KIMI_EXEC" ]]; then
+            echo "kimi CLI not found" > "$LOG"
+            exit 1
+        fi
+        PROMPT="$(build_prompt "Read and analyze the screenshot file $IMG. ")"
+        KIMI_ARGS=(-p "$PROMPT")
+        [[ -n "$KIMI_MODEL" ]] && KIMI_ARGS+=(--model "$KIMI_MODEL")
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$KIMI_EXEC" "${KIMI_ARGS[@]}" 9>&- 2>"$LOG" || true)"
         ;;
     *)
         echo "Unknown backend: $BACKEND" > "$LOG"

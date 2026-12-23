@@ -199,7 +199,7 @@ show_status() {
     fi
     echo
     echo "${C_BOLD}$(tr_msg "Detected AI CLIs" "Найденные AI CLI")${C_RESET}"
-    for cli in agy codex claude; do
+    for cli in agy codex claude qwen kimi; do
         local p
         p="$(detect_cli "$cli")"
         if [[ -n "$p" ]]; then
@@ -233,10 +233,12 @@ install_flow() {
     check_deps
     load_existing_config
 
-    local agy_path codex_path claude_path
+    local agy_path codex_path claude_path qwen_path kimi_path
     agy_path="$(detect_cli agy)"
     codex_path="$(detect_cli codex)"
     claude_path="$(detect_cli claude)"
+    qwen_path="$(detect_cli qwen)"
+    kimi_path="$(detect_cli kimi)"
 
     if [[ -n "$arg_backend" ]]; then
         BACKEND="$arg_backend"
@@ -246,19 +248,23 @@ install_flow() {
         echo "  1) agy    (Antigravity CLI) $([[ -n "$agy_path" ]] && echo "${C_GREEN}[$(tr_msg installed установлен)]${C_RESET}" || echo "${C_DIM}[$(tr_msg missing "не найден")]${C_RESET}")"
         echo "  2) codex  (OpenAI Codex)    $([[ -n "$codex_path" ]] && echo "${C_GREEN}[$(tr_msg installed установлен)]${C_RESET}" || echo "${C_DIM}[$(tr_msg missing "не найден")]${C_RESET}")"
         echo "  3) claude (Claude Code)     $([[ -n "$claude_path" ]] && echo "${C_GREEN}[$(tr_msg installed установлен)]${C_RESET}" || echo "${C_DIM}[$(tr_msg missing "не найден")]${C_RESET}")"
+        echo "  4) qwen   (Qwen Code CLI)   $([[ -n "$qwen_path" ]] && echo "${C_GREEN}[$(tr_msg installed установлен)]${C_RESET}" || echo "${C_DIM}[$(tr_msg missing "не найден")]${C_RESET}")"
+        echo "  5) kimi   (Kimi Code CLI)   $([[ -n "$kimi_path" ]] && echo "${C_GREEN}[$(tr_msg installed установлен)]${C_RESET}" || echo "${C_DIM}[$(tr_msg missing "не найден")]${C_RESET}")"
         local choice=""
-        read -r -p "$(tr_msg "Choice [1-3, default $BACKEND]: " "Выбор [1-3, по умолчанию $BACKEND]: ")" choice || true
+        read -r -p "$(tr_msg "Choice [1-5, default $BACKEND]: " "Выбор [1-5, по умолчанию $BACKEND]: ")" choice || true
         case "$choice" in
             1) BACKEND="agy" ;;
             2) BACKEND="codex" ;;
             3) BACKEND="claude" ;;
+            4) BACKEND="qwen" ;;
+            5) BACKEND="kimi" ;;
             "") ;;
             *) warn "$(tr_msg "Invalid choice, keeping $BACKEND" "Неверный выбор, оставляю $BACKEND")" ;;
         esac
     fi
 
-    if [[ "$BACKEND" != "agy" && "$BACKEND" != "codex" && "$BACKEND" != "claude" ]]; then
-        err "$(tr_msg "Unsupported backend: $BACKEND (use agy, codex, or claude)" "Неподдерживаемый бэкенд: $BACKEND (agy, codex или claude)")"
+    if [[ "$BACKEND" != "agy" && "$BACKEND" != "codex" && "$BACKEND" != "claude" && "$BACKEND" != "qwen" && "$BACKEND" != "kimi" ]]; then
+        err "$(tr_msg "Unsupported backend: $BACKEND (use agy, codex, claude, qwen, or kimi)" "Неподдерживаемый бэкенд: $BACKEND (agy, codex, claude, qwen или kimi)")"
         exit 1
     fi
 
@@ -305,8 +311,12 @@ TIMEOUT_SECS=$TIMEOUT_SECS
 AGY_BIN="$agy_path"
 CODEX_BIN="$codex_path"
 CLAUDE_BIN="$claude_path"
+QWEN_BIN="$qwen_path"
+KIMI_BIN="$kimi_path"
 CODEX_MODEL=""
 CLAUDE_MODEL=""
+QWEN_MODEL=""
+KIMI_MODEL=""
 EOF
     ok "Saved config to $CONFIG_FILE"
 
@@ -376,7 +386,7 @@ $(tr_msg "Options:" "Опции:")
   --uninstall            $(tr_msg "Uninstall snap-ask" "Удалить snap-ask")
   --purge                $(tr_msg "With --uninstall, also remove config dir" "С --uninstall также удалить конфиг")
   --status               $(tr_msg "Show installation and detected CLI status" "Показать статус установки и CLI")
-  --backend <name>       $(tr_msg "Backend: agy | codex | claude" "Бэкенд: agy | codex | claude")
+  --backend <name>       $(tr_msg "Backend: agy | codex | claude | qwen | kimi" "Бэкенд: agy | codex | claude | qwen | kimi")
   --ask-key <combo>      $(tr_msg "Hyprland ask hotkey (e.g. \"CTRL + slash\")" "Бинд запроса (напр. \"CTRL + slash\")")
   --stop-key <combo>     $(tr_msg "Hyprland stop hotkey (e.g. \"CTRL + apostrophe\")" "Бинд стопа (напр. \"CTRL + apostrophe\")")
   -h, --help             $(tr_msg "Show this help" "Показать справку")

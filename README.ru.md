@@ -6,10 +6,12 @@
 
 ## Возможности
 
-- **Поддержка трёх CLI-бэкендов**:
+- **Поддержка пяти CLI-бэкендов**:
   - **Antigravity (`agy`)** — автоматически удаляет временный чат после каждого запроса (`conversations list --limit 0` + `conversations clean --yes`).
   - **OpenAI Codex (`codex`)** — использует `codex exec --ephemeral --image` в режиме `read-only` (без сохранения сессий на диск).
   - **Claude Code (`claude`)** — использует `claude -p --no-session-persistence --allowedTools Read`.
+  - **Qwen Code (`qwen`)** — использует `qwen -p` (передаёт `@/tmp/snap-ask.png`; в headless-режиме нужна vision-модель/провайдер).
+  - **Kimi Code (`kimi`)** — использует `kimi -p` (передаёт `/tmp/snap-ask.png` в неинтерактивный режим).
 - **Свои горячие клавиши**: в установщике можно задать любую комбинацию для запроса и экстренной остановки.
 - **Максимально короткий формат**:
   - один вариант (radio) -> только буква (`a`);
@@ -30,7 +32,7 @@
 - `notify-send` (`libnotify`)
 - `python3`
 - `wl-copy` (`wl-clipboard`, опционально)
-- Хотя бы один установленный и авторизованный AI CLI: `agy`, `codex` или `claude`
+- Хотя бы один установленный и авторизованный AI CLI: `agy`, `codex`, `claude`, `qwen` или `kimi`
 
 ## Быстрый старт
 
@@ -59,7 +61,7 @@ chmod +x install.sh bin/snap-ask bin/snap-stop
 Хранится в `~/.config/snap-ask/config.env`:
 
 ```bash
-BACKEND="agy"              # agy | codex | claude
+BACKEND="agy"              # agy | codex | claude | qwen | kimi
 ASK_KEY="CTRL + slash"
 STOP_KEY="CTRL + apostrophe"
 MAX_LEN_NORMAL=44

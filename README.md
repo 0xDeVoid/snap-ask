@@ -10,6 +10,8 @@ Hotkey-triggered full-screen screenshot assistant for **Hyprland (Wayland)**. Pr
   - **Antigravity (`agy`)** — automatically deletes the temporary conversation created by each call (`conversations list --limit 0` diff + `conversations clean --yes`).
   - **OpenAI Codex (`codex`)** — uses `codex exec --ephemeral --image` in read-only sandbox (no session files saved).
   - **Claude Code (`claude`)** — uses `claude -p --no-session-persistence --allowedTools Read`.
+  - **Qwen Code (`qwen`)** — uses `qwen -p` (passes `@/tmp/snap-ask.png`; requires a vision-capable model/provider in headless mode).
+  - **Kimi Code (`kimi`)** — uses `kimi -p` (passes `/tmp/snap-ask.png` to the non-interactive runner).
 - **Custom hotkeys**: pick your own ask and emergency-stop bindings during installation.
 - **Ultra-short formatting**: single-choice answers return just the letter (`a`), multi-choice returns `a+d+e`, true/false returns `1+ 2- 3- 4+`, matching returns short unambiguous codes.
 - **Emergency stop (`snap-stop`)**: kills the running request cleanly and resets state files.
@@ -26,7 +28,7 @@ Hotkey-triggered full-screen screenshot assistant for **Hyprland (Wayland)**. Pr
 - `notify-send` (`libnotify`)
 - `python3`
 - `wl-copy` (`wl-clipboard`, optional)
-- At least one authenticated AI CLI: `agy`, `codex`, or `claude`
+- At least one authenticated AI CLI: `agy`, `codex`, `claude`, `qwen`, or `kimi`
 
 ## Quick Start
 
@@ -55,7 +57,7 @@ The interactive CLI menu lets you:
 Saved at `~/.config/snap-ask/config.env`:
 
 ```bash
-BACKEND="agy"              # agy | codex | claude
+BACKEND="agy"              # agy | codex | claude | qwen | kimi
 ASK_KEY="CTRL + slash"
 STOP_KEY="CTRL + apostrophe"
 MAX_LEN_NORMAL=44
