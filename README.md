@@ -49,7 +49,7 @@ Then:
    - **`layout`** — shows the answer in **Snap Ask layout** (replaces `RU`/`EN` for 5s, keeps your clock).
    - **`toast`** — always sends a normal notification.
 2. Optionally add **Snap Ask layout** and/or **Snap Ask clock** in **Settings → Bar → General**.
-3. Bind your Hyprland hotkeys to plugin IPC:
+3. Hyprland keybinds are **auto-managed** right from **Settings → Plugins → Snap Ask** (`manageBinds`, `askKey`, `stopKey`) using a dedicated marked block (`-- BEGIN snap-ask-plugin ... -- END snap-ask-plugin`). Turn off `manageBinds` if you prefer binding IPC manually:
 
 ```lua
 hl.bind("CTRL + slash", hl.dsp.exec_cmd("serpantinum plugin ipc devoid.snap-ask ask"), { locked = true })

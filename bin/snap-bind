@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Manage snap-ask IPC keybinds inside Hyprland config (marked block only)."""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+BEGIN_LUA = "-- BEGIN snap-ask-plugin"
+END_LUA = "-- END snap-ask-plugin"
+BEGIN_CONF = "# BEGIN snap-ask-plugin"
+END_CONF = "# END snap-ask-plugin"
+
+HYPR_LUA = Path.home() / ".config/hypr/config/keybinds.lua"
+HYPR_CONF = Path.home() / ".config/hypr/hyprland.conf"
+
+ASK_CMD = "serpantinum plugin ipc devoid.snap-ask ask"
+STOP_CMD = "serpantinum plugin ipc devoid.snap-ask stop"
+
+
+def remove_block(text: str, begin: str, end: str) -> str:
+    out: list[str] = []
+    skip = False
+    for line in text.splitlines(keepends=True):
+        s = line.strip()
+        if s == begin:
+            skip = True
+            continue
+        if s == end and skip:
+            skip = False
+            continue
+        if not skip:
+            out.append(line)
+    # Collapse trailing blank lines down to at most one
+    result = "".join(out)
+    return result.rstrip() + "\n" if result.strip() else ""
+
+
+def to_conf_bind(combo: str) -> str:
+    combo = combo.strip()
+    if "+" in combo:
+        mods_part, key = combo.rsplit("+", 1)
+        mods = " ".join(p.strip() for p in mods_part.split("+") if p.strip())
+        return f"{mods}, {key.strip()}"
+    return f", {combo}"
+
+
+def sanitize_key(val: str) -> str:
+    # Keep only safe keysym / modifier characters
+    cleaned = re.sub(r'["\'\\;\r\n]', "", val).strip()
+    return cleaned
+
+
+def reload_hypr() -> None:
+    if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+
+
+def apply_binds(ask_key: str, stop_key: str) -> int:
+    ask_key = sanitize_key(ask_key)
+    stop_key = sanitize_key(stop_key)
+    if not ask_key or not stop_key:
+        print("error: empty keybind", file=sys.stderr)
+        return 1
+
+    if HYPR_LUA.exists():
+        base = remove_block(HYPR_LUA.read_text(encoding="utf-8"), BEGIN_LUA, END_LUA)
+        block = (
+            f"\n{BEGIN_LUA}\n"
+            f'hl.bind("{ask_key}", hl.dsp.exec_cmd("{ASK_CMD}"), {{ locked = true }})\n'
+            f'hl.bind("{stop_key}", hl.dsp.exec_cmd("{STOP_CMD}"), {{ locked = true }})\n'
+            f"{END_LUA}\n"
+        )
+        HYPR_LUA.write_text(base + block, encoding="utf-8")
+        reload_hypr()
+        print(f"updated {HYPR_LUA}")
+        return 0
+
+    if HYPR_CONF.exists():
+        base = remove_block(HYPR_CONF.read_text(encoding="utf-8"), BEGIN_CONF, END_CONF)
+        ask_c = to_conf_bind(ask_key)
+        stop_c = to_conf_bind(stop_key)
+        block = (
+            f"\n{BEGIN_CONF}\n"
+            f"bindl = {ask_c}, exec, {ASK_CMD}\n"
+            f"bindl = {stop_c}, exec, {STOP_CMD}\n"
+            f"{END_CONF}\n"
+        )
+        HYPR_CONF.write_text(base + block, encoding="utf-8")
+        reload_hypr()
+        print(f"updated {HYPR_CONF}")
+        return 0
+
+    print("error: Hyprland config not found", file=sys.stderr)
+    return 1
+
+
+def remove_binds() -> int:
+    changed = False
+    if HYPR_LUA.exists():
+        orig = HYPR_LUA.read_text(encoding="utf-8")
+        new = remove_block(orig, BEGIN_LUA, END_LUA)
+        if new != orig:
+            HYPR_LUA.write_text(new, encoding="utf-8")
+            changed = True
+    if HYPR_CONF.exists():
+        orig = HYPR_CONF.read_text(encoding="utf-8")
+        new = remove_block(orig, BEGIN_CONF, END_CONF)
+        if new != orig:
+            HYPR_CONF.write_text(new, encoding="utf-8")
+            changed = True
+    if changed:
+        reload_hypr()
+        print("removed snap-ask-plugin binds")
+    else:
+        print("no snap-ask-plugin binds found")
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("usage: snap-bind apply <askKey> <stopKey> | remove", file=sys.stderr)
+        return 1
+    cmd = sys.argv[1]
+    if cmd == "apply" and len(sys.argv) >= 4:
+        return apply_binds(sys.argv[2], sys.argv[3])
+    if cmd == "remove":
+        return remove_binds()
+    print("usage: snap-bind apply <askKey> <stopKey> | remove", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

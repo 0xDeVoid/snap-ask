@@ -90,6 +90,24 @@
         "default": 60,
         "min": 10,
         "max": 180
+      },
+      {
+        "key": "manageBinds",
+        "type": "switch",
+        "label": "@setting_manage_binds",
+        "default": true
+      },
+      {
+        "key": "askKey",
+        "type": "text",
+        "label": "@setting_ask_key",
+        "default": "CTRL + slash"
+      },
+      {
+        "key": "stopKey",
+        "type": "text",
+        "label": "@setting_stop_key",
+        "default": "CTRL + apostrophe"
       }
     ]
   }

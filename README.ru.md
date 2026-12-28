@@ -53,7 +53,7 @@ serpantinum plugin link .
    - **`layout`** — выводит ответ в **Snap Ask раскладка** (вместо `RU`/`EN` на 5 сек, часы остаются твои).
    - **`toast`** — всегда обычное уведомление.
 2. При желании добавь **Snap Ask раскладка** и/или **Snap Ask часы** в **Settings → Bar → General**.
-3. Привяжи хоткеи Hyprland к IPC плагина:
+3. Бинды Hyprland **управляются автоматически** прямо из **Settings → Plugins → Snap Ask** (`manageBinds`, `askKey`, `stopKey`) через отдельный размеченный блок (`-- BEGIN snap-ask-plugin ... -- END snap-ask-plugin`). Если хочешь биндить вручную — просто выключи `manageBinds`:
 
 ```lua
 hl.bind("CTRL + slash", hl.dsp.exec_cmd("serpantinum plugin ipc devoid.snap-ask ask"), { locked = true })

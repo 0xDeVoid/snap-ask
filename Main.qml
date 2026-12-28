@@ -13,6 +13,42 @@ PluginMain {
 
     readonly property bool isSilent: !!(plugin && plugin.notifications && plugin.notifications.dnd)
     readonly property string silentTarget: plugin ? String(plugin.setting("silentTarget", "overlay")) : "overlay"
+    readonly property bool manageBinds: plugin ? Boolean(plugin.setting("manageBinds", true)) : false
+    readonly property string askKey: plugin ? String(plugin.setting("askKey", "CTRL + slash")) : "CTRL + slash"
+    readonly property string stopKey: plugin ? String(plugin.setting("stopKey", "CTRL + apostrophe")) : "CTRL + apostrophe"
+    property string lastSyncedBinds: ""
+
+    function syncBinds(force) {
+        if (!plugin || !plugin.permissions.has("exec")) return "error: missing exec permission";
+        const keySig = (root.manageBinds ? "1" : "0") + "|" + root.askKey + "|" + root.stopKey;
+        if (!force && keySig === root.lastSyncedBinds) return "unchanged";
+        root.lastSyncedBinds = keySig;
+
+        const scriptPath = plugin.path + "/bin/snap-bind";
+        const argv = root.manageBinds
+            ? ["python3", scriptPath, "apply", root.askKey, root.stopKey]
+            : ["python3", scriptPath, "remove"];
+
+        plugin.exec(argv, function(code, out, err) {
+            if (code !== 0 && plugin) {
+                plugin.log.warn("snap-bind failed (" + code + "): " + String(err || out || "").trim());
+            } else if (plugin) {
+                plugin.log.info("snap-bind: " + String(out || "").trim());
+            }
+        });
+        return "synced";
+    }
+
+    onManageBindsChanged: bindDebounceTimer.restart()
+    onAskKeyChanged: bindDebounceTimer.restart()
+    onStopKeyChanged: bindDebounceTimer.restart()
+
+    Timer {
+        id: bindDebounceTimer
+        interval: 400
+        repeat: false
+        onTriggered: root.syncBinds(false)
+    }
 
     function clearAnswers() {
         answerResetTimer.stop();
@@ -162,10 +198,18 @@ PluginMain {
                 silent: root.isSilent,
                 silentTarget: root.silentTarget,
                 backend: plugin ? String(plugin.setting("backend", "agy")) : "agy",
+                manageBinds: root.manageBinds,
+                askKey: root.askKey,
+                stopKey: root.stopKey,
                 lastAnswer: root.lastAnswer
             });
         }
+
+        function syncBinds(): string {
+            return root.syncBinds(true);
+        }
     }
 
+    onLoaded: bindDebounceTimer.restart()
     onUnloading: stop()
 }
