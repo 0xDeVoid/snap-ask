@@ -8,6 +8,7 @@ BarFace {
     tooltip: plugin ? plugin.t("tooltip_layout", "Left click: capture & ask. Right click: stop.") : ""
 
     readonly property string snapState: (plugin && plugin.main) ? plugin.main.state : "idle"
+    readonly property string snapAnswer: (!root.isPreview && plugin && plugin.main) ? String(plugin.main.layoutAnswer || "") : ""
     readonly property string layoutText: (plugin && plugin.compositor && plugin.compositor.keyboardLayout)
         ? String(plugin.compositor.keyboardLayout).toUpperCase()
         : "EN"
@@ -30,10 +31,14 @@ BarFace {
             id: layoutLabel
             anchors.centerIn: parent
             visible: root.snapState === "idle"
-            text: root.layoutText
+            text: root.snapAnswer !== "" ? root.snapAnswer : root.layoutText
             font.pixelSize: root.s(root.isCompact ? 11 : 12)
             font.bold: true
-            color: plugin ? plugin.theme.text : "#ffffff"
+            color: root.snapAnswer !== ""
+                ? (root.snapAnswer.length === 1
+                    ? (plugin ? plugin.theme.peach : "#ff3b30")
+                    : (plugin ? plugin.theme.text : "#ffffff"))
+                : (plugin ? plugin.theme.text : "#ffffff")
         }
 
         Item {

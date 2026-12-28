@@ -4,19 +4,29 @@ import qs.sdk
 PluginMain {
     id: root
 
-    property string state: "idle"   // "idle" | "loading" | "error"
-    property string answer: ""      // shown in BarSilentClock for 5s
+    property string state: "idle"        // "idle" | "loading" | "error"
+    property string answer: ""           // shown in BarSilentClock for 5s
+    property string layoutAnswer: ""     // shown in BarStatusLayout for 5s
+    property string overlayAnswer: ""    // shown in OverlayWindow for 5s
     property string lastAnswer: ""
     property int runToken: 0
 
     readonly property bool isSilent: !!(plugin && plugin.notifications && plugin.notifications.dnd)
+    readonly property string silentTarget: plugin ? String(plugin.setting("silentTarget", "overlay")) : "overlay"
+
+    function clearAnswers() {
+        answerResetTimer.stop();
+        root.answer = "";
+        root.layoutAnswer = "";
+        root.overlayAnswer = "";
+    }
 
     function showError() {
         root.state = "error";
         errorResetTimer.restart();
     }
 
-    function showAnswer(text, silentMode) {
+    function showAnswer(text, silentMode, forcedTarget) {
         const clean = String(text || "").trim();
         if (clean === "") {
             showError();
@@ -25,13 +35,22 @@ PluginMain {
         root.lastAnswer = clean;
         root.state = "idle";
         errorResetTimer.stop();
+        clearAnswers();
 
-        if (silentMode) {
-            root.answer = clean;
-            answerResetTimer.restart();
-        } else if (plugin) {
-            plugin.notify(plugin.t("notif_answer", "Answer"), clean);
+        const target = forcedTarget ? String(forcedTarget) : root.silentTarget;
+        if (!silentMode || target === "toast") {
+            if (plugin) plugin.notify(plugin.t("notif_answer", "Answer"), clean);
+            return;
         }
+
+        if (target === "clock") {
+            root.answer = clean;
+        } else if (target === "layout") {
+            root.layoutAnswer = clean;
+        } else {
+            root.overlayAnswer = clean;
+        }
+        answerResetTimer.restart();
     }
 
     function ask() {
@@ -51,8 +70,7 @@ PluginMain {
         const silentNow = root.isSilent;
 
         errorResetTimer.stop();
-        answerResetTimer.stop();
-        root.answer = "";
+        clearAnswers();
         root.state = "loading";
         root.runToken += 1;
         const myToken = root.runToken;
@@ -92,9 +110,8 @@ PluginMain {
     function stop() {
         root.runToken += 1;
         errorResetTimer.stop();
-        answerResetTimer.stop();
+        clearAnswers();
         root.state = "idle";
-        root.answer = "";
         if (plugin && plugin.permissions.has("exec")) {
             plugin.exec(["bash", plugin.path + "/bin/snap-stop"], function() {});
         }
@@ -114,7 +131,7 @@ PluginMain {
         id: answerResetTimer
         interval: 5000
         repeat: false
-        onTriggered: root.answer = ""
+        onTriggered: root.clearAnswers()
     }
 
     Ipc {
@@ -126,8 +143,16 @@ PluginMain {
             return root.stop();
         }
 
+        function mode(target: string): string {
+            const valid = ["overlay", "clock", "layout", "toast"];
+            const t = String(target || "").trim();
+            if (valid.indexOf(t) < 0) return "error: use overlay, clock, layout, or toast";
+            if (plugin) plugin.setSetting("silentTarget", t);
+            return "mode: " + t;
+        }
+
         function demo(text: string): string {
-            root.showAnswer(String(text || "a"), true);
+            root.showAnswer(String(text || "a"), true, "");
             return "ok";
         }
 
@@ -135,6 +160,7 @@ PluginMain {
             return JSON.stringify({
                 state: root.state,
                 silent: root.isSilent,
+                silentTarget: root.silentTarget,
                 backend: plugin ? String(plugin.setting("backend", "agy")) : "agy",
                 lastAnswer: root.lastAnswer
             });

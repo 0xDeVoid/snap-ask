@@ -43,8 +43,12 @@ serpantinum plugin link .
 ```
 
 Then:
-1. Open **Settings → Plugins → Snap Ask** to pick your backend (`agy`, `codex`, `claude`, `qwen`, `kimi`), character limits, timeout, and clipboard copy.
-2. Add **Snap Ask layout** and/or **Snap Ask clock** in **Settings → Bar → General** (replacing the built-in ones if desired).
+1. Open **Settings → Plugins → Snap Ask** to pick your backend (`agy`, `codex`, `claude`, `qwen`, `kimi`), **Silent mode output** (`overlay`, `clock`, `layout`, or `toast`), character limits, timeout, and clipboard copy.
+   - **`overlay`** (default) — compact click-through top pill that works even when DND is on, **without replacing your clock**.
+   - **`clock`** — shows the answer in **Snap Ask clock** (dot-matrix, 1 letter replaces day digit).
+   - **`layout`** — shows the answer in **Snap Ask layout** (replaces `RU`/`EN` for 5s, keeps your clock).
+   - **`toast`** — always sends a normal notification.
+2. Optionally add **Snap Ask layout** and/or **Snap Ask clock** in **Settings → Bar → General**.
 3. Bind your Hyprland hotkeys to plugin IPC:
 
 ```lua
@@ -55,6 +59,7 @@ hl.bind("CTRL + apostrophe", hl.dsp.exec_cmd("serpantinum plugin ipc devoid.snap
 Useful IPC commands:
 ```bash
 serpantinum plugin ipc devoid.snap-ask status
+serpantinum plugin ipc devoid.snap-ask mode overlay   # overlay | clock | layout | toast
 serpantinum plugin ipc devoid.snap-ask demo "a"
 serpantinum plugin ipc devoid.snap-ask demo "1+ 2- 3- 4+"
 ```

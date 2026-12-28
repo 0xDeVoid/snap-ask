@@ -47,8 +47,12 @@ serpantinum plugin link .
 ```
 
 Дальше:
-1. В **Settings → Plugins → Snap Ask** выбери бэкенд (`agy`, `codex`, `claude`, `qwen`, `kimi`), лимиты символов, таймаут и копирование в буфер.
-2. В **Settings → Bar → General** добавь модули **Snap Ask раскладка** и/или **Snap Ask часы** (можно вместо встроенных).
+1. В **Settings → Plugins → Snap Ask** выбери бэкенд (`agy`, `codex`, `claude`, `qwen`, `kimi`), **режим вывода в Silent** (`overlay`, `clock`, `layout` или `toast`), лимиты символов, таймаут и копирование в буфер.
+   - **`overlay`** (по умолчанию) — компактная клик-сквозная плашка сверху поверх бара; работает при включённом DND и **не требует менять твои часы**.
+   - **`clock`** — выводит ответ в **Snap Ask часы** (матричный шрифт, 1 буква вместо числа дня).
+   - **`layout`** — выводит ответ в **Snap Ask раскладка** (вместо `RU`/`EN` на 5 сек, часы остаются твои).
+   - **`toast`** — всегда обычное уведомление.
+2. При желании добавь **Snap Ask раскладка** и/или **Snap Ask часы** в **Settings → Bar → General**.
 3. Привяжи хоткеи Hyprland к IPC плагина:
 
 ```lua
@@ -59,6 +63,7 @@ hl.bind("CTRL + apostrophe", hl.dsp.exec_cmd("serpantinum plugin ipc devoid.snap
 Полезные команды IPC:
 ```bash
 serpantinum plugin ipc devoid.snap-ask status
+serpantinum plugin ipc devoid.snap-ask mode overlay   # overlay | clock | layout | toast
 serpantinum plugin ipc devoid.snap-ask demo "a"
 serpantinum plugin ipc devoid.snap-ask demo "1+ 2- 3- 4+"
 ```

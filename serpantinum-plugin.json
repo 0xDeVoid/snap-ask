@@ -28,6 +28,13 @@
         "face": "BarSilentClock.qml"
       }
     ],
+    "windows": [
+      {
+        "id": "overlay",
+        "file": "OverlayWindow.qml",
+        "autostart": true
+      }
+    ],
     "settings": [
       {
         "key": "backend",
@@ -40,6 +47,18 @@
           { "value": "claude", "label": "Claude Code (claude)" },
           { "value": "qwen", "label": "Qwen Code (qwen)" },
           { "value": "kimi", "label": "Kimi Code (kimi)" }
+        ]
+      },
+      {
+        "key": "silentTarget",
+        "type": "select",
+        "label": "@setting_silent_target",
+        "default": "overlay",
+        "options": [
+          { "value": "overlay", "label": "@opt_overlay" },
+          { "value": "clock", "label": "@opt_clock" },
+          { "value": "layout", "label": "@opt_layout" },
+          { "value": "toast", "label": "@opt_toast" }
         ]
       },
       {
