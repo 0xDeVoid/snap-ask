@@ -156,7 +156,7 @@ case "$BACKEND" in
             exit 1
         fi
         PROMPT="$(build_prompt "Read the screenshot $IMG using read_file. ")"
-        RAW="$("$AGY_EXEC" -p "$PROMPT" --effort low --dangerously-skip-permissions --disable-slash-commands --print-timeout "${TIMEOUT_SECS}s" 9>&- 2>"$LOG" || true)"
+        RAW="$("$AGY_EXEC" -p "$PROMPT" --effort low --dangerously-skip-permissions --disable-slash-commands --print-timeout "${TIMEOUT_SECS}s" < /dev/null 9>&- 2>"$LOG" || true)"
         ;;
     codex)
         if [[ -z "$CODEX_EXEC" ]]; then
@@ -166,7 +166,8 @@ case "$BACKEND" in
         PROMPT="$(build_prompt "")"
         CODEX_ARGS=(exec --ephemeral --skip-git-repo-check --color never -s read-only -i "$IMG")
         [[ -n "$CODEX_MODEL" ]] && CODEX_ARGS+=(-m "$CODEX_MODEL")
-        RAW="$(timeout "${TIMEOUT_SECS}s" "$CODEX_EXEC" "${CODEX_ARGS[@]}" "$PROMPT" 9>&- 2>"$LOG" || true)"
+        # Pass prompt via stdin with "-" so variadic -i never swallows it or blocks on stdin
+        RAW="$(printf '%s' "$PROMPT" | timeout "${TIMEOUT_SECS}s" "$CODEX_EXEC" "${CODEX_ARGS[@]}" - 9>&- 2>"$LOG" || true)"
         ;;
     claude)
         if [[ -z "$CLAUDE_EXEC" ]]; then
@@ -176,7 +177,7 @@ case "$BACKEND" in
         PROMPT="$(build_prompt "Read the screenshot file $IMG using the Read tool. ")"
         CLAUDE_ARGS=(-p "$PROMPT" --no-session-persistence --output-format text --allowedTools Read)
         [[ -n "$CLAUDE_MODEL" ]] && CLAUDE_ARGS+=(--model "$CLAUDE_MODEL")
-        RAW="$(timeout "${TIMEOUT_SECS}s" "$CLAUDE_EXEC" "${CLAUDE_ARGS[@]}" 9>&- 2>"$LOG" || true)"
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$CLAUDE_EXEC" "${CLAUDE_ARGS[@]}" < /dev/null 9>&- 2>"$LOG" || true)"
         ;;
     qwen)
         if [[ -z "$QWEN_EXEC" ]]; then
@@ -186,7 +187,7 @@ case "$BACKEND" in
         PROMPT="$(build_prompt "Analyze the screenshot file @$IMG. ")"
         QWEN_ARGS=(-p "$PROMPT")
         [[ -n "$QWEN_MODEL" ]] && QWEN_ARGS+=(--model "$QWEN_MODEL")
-        RAW="$(timeout "${TIMEOUT_SECS}s" "$QWEN_EXEC" "${QWEN_ARGS[@]}" 9>&- 2>"$LOG" || true)"
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$QWEN_EXEC" "${QWEN_ARGS[@]}" < /dev/null 9>&- 2>"$LOG" || true)"
         ;;
     kimi)
         if [[ -z "$KIMI_EXEC" ]]; then
@@ -196,7 +197,7 @@ case "$BACKEND" in
         PROMPT="$(build_prompt "Read and analyze the screenshot file $IMG. ")"
         KIMI_ARGS=(-p "$PROMPT")
         [[ -n "$KIMI_MODEL" ]] && KIMI_ARGS+=(--model "$KIMI_MODEL")
-        RAW="$(timeout "${TIMEOUT_SECS}s" "$KIMI_EXEC" "${KIMI_ARGS[@]}" 9>&- 2>"$LOG" || true)"
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$KIMI_EXEC" "${KIMI_ARGS[@]}" < /dev/null 9>&- 2>"$LOG" || true)"
         ;;
     *)
         echo "Unknown backend: $BACKEND" > "$LOG"
@@ -218,6 +219,7 @@ print(text, end="")
 
 if [[ -z "$ANSWER" ]]; then
     STATUS="error"
+    tail -n 3 "$LOG" >&2 2>/dev/null || true
     exit 1
 fi
 
