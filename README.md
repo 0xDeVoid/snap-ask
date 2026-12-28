@@ -30,7 +30,36 @@ Hotkey-triggered full-screen screenshot assistant for **Hyprland (Wayland)**. Pr
 - `wl-copy` (`wl-clipboard`, optional)
 - At least one authenticated AI CLI: `agy`, `codex`, `claude`, `qwen`, or `kimi`
 
-## Quick Start
+## Serpantinum 2.8.0+ Native Plugin (Recommended)
+
+This repository is also a valid **Serpantinum plugin** (`devoid.snap-ask`) — no QML patching needed, updates will never wipe it out.
+
+```bash
+# Install directly from GitHub (Unchecked plugin: type yes twice)
+serpantinum plugin install 0xDeVoid/snap-ask
+
+# Or link a local clone for development
+serpantinum plugin link .
+```
+
+Then:
+1. Open **Settings → Plugins → Snap Ask** to pick your backend (`agy`, `codex`, `claude`, `qwen`, `kimi`), character limits, timeout, and clipboard copy.
+2. Add **Snap Ask layout** and/or **Snap Ask clock** in **Settings → Bar → General** (replacing the built-in ones if desired).
+3. Bind your Hyprland hotkeys to plugin IPC:
+
+```lua
+hl.bind("CTRL + slash", hl.dsp.exec_cmd("serpantinum plugin ipc devoid.snap-ask ask"), { locked = true })
+hl.bind("CTRL + apostrophe", hl.dsp.exec_cmd("serpantinum plugin ipc devoid.snap-ask stop"), { locked = true })
+```
+
+Useful IPC commands:
+```bash
+serpantinum plugin ipc devoid.snap-ask status
+serpantinum plugin ipc devoid.snap-ask demo "a"
+serpantinum plugin ipc devoid.snap-ask demo "1+ 2- 3- 4+"
+```
+
+## Quick Start (Standalone Hyprland / Legacy Patcher)
 
 ```bash
 git clone https://github.com/0xDeVoid/snap-ask.git snap-ask

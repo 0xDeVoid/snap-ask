@@ -1,0 +1,16 @@
+{
+  "name": "Snap Ask",
+  "description": "Hotkey screenshot assistant for local AI CLIs (agy, codex, claude, qwen, kimi) with bar status and silent dot-matrix clock output.",
+  "bar_layout_name": "Snap Ask layout",
+  "bar_clock_name": "Snap Ask clock",
+  "setting_backend": "AI CLI backend",
+  "setting_max_normal": "Max characters (notification)",
+  "setting_max_silent": "Max characters (silent clock)",
+  "setting_clipboard": "Copy screenshot to clipboard",
+  "setting_timeout": "Timeout (seconds)",
+  "tooltip_layout": "Left click: capture & ask. Right click: stop.",
+  "tooltip_clock": "Snap Ask dot-matrix clock (shows answer for 5s in Silent mode).",
+  "notif_answer": "Answer",
+  "notif_no_exec": "Enable the exec permission for Snap Ask in plugin settings.",
+  "notif_missing_cli": "Selected AI CLI is not installed or failed."
+}

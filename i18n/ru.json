@@ -1,0 +1,16 @@
+{
+  "name": "Snap Ask",
+  "description": "Скриншот-ассистент по горячей клавише для локальных AI CLI (agy, codex, claude, qwen, kimi) со статусом в баре и тихим выводом в матричные часы.",
+  "bar_layout_name": "Snap Ask раскладка",
+  "bar_clock_name": "Snap Ask часы",
+  "setting_backend": "AI CLI бэкенд",
+  "setting_max_normal": "Макс. символов (уведомление)",
+  "setting_max_silent": "Макс. символов (тихие часы)",
+  "setting_clipboard": "Копировать скриншот в буфер",
+  "setting_timeout": "Таймаут (секунды)",
+  "tooltip_layout": "ЛКМ: скриншот и запрос. ПКМ: стоп.",
+  "tooltip_clock": "Матричные часы Snap Ask (в Silent-режиме показывают ответ на 5 сек).",
+  "notif_answer": "Ответ",
+  "notif_no_exec": "Включи разрешение exec для Snap Ask в настройках плагина.",
+  "notif_missing_cli": "Выбранный AI CLI не найден или вернул ошибку."
+}

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "devoid.snap-ask",
+  "name": "@name",
+  "version": "1.0.0",
+  "description": "@description",
+  "authors": ["0xDeVoid"],
+  "homepage": "https://github.com/0xDeVoid/snap-ask",
+  "tags": ["ai", "screenshot", "utility", "hyprland"],
+  "serpantinum": ">=2.8.0",
+  "api": 1,
+  "icon": "󰄀",
+  "i18n": "i18n",
+  "permissions": ["exec", "notifications", "compositor"],
+  "main": "Main.qml",
+  "contributes": {
+    "barModules": [
+      {
+        "id": "status-layout",
+        "name": "@bar_layout_name",
+        "icon": "󰌌",
+        "face": "BarStatusLayout.qml"
+      },
+      {
+        "id": "clock",
+        "name": "@bar_clock_name",
+        "icon": "󰅐",
+        "face": "BarSilentClock.qml"
+      }
+    ],
+    "settings": [
+      {
+        "key": "backend",
+        "type": "select",
+        "label": "@setting_backend",
+        "default": "agy",
+        "options": [
+          { "value": "agy", "label": "Antigravity (agy)" },
+          { "value": "codex", "label": "OpenAI Codex (codex)" },
+          { "value": "claude", "label": "Claude Code (claude)" },
+          { "value": "qwen", "label": "Qwen Code (qwen)" },
+          { "value": "kimi", "label": "Kimi Code (kimi)" }
+        ]
+      },
+      {
+        "key": "maxLenNormal",
+        "type": "number",
+        "label": "@setting_max_normal",
+        "default": 44,
+        "min": 10,
+        "max": 140
+      },
+      {
+        "key": "maxLenSilent",
+        "type": "number",
+        "label": "@setting_max_silent",
+        "default": 30,
+        "min": 1,
+        "max": 30
+      },
+      {
+        "key": "copyClipboard",
+        "type": "switch",
+        "label": "@setting_clipboard",
+        "default": false
+      },
+      {
+        "key": "timeoutSecs",
+        "type": "number",
+        "label": "@setting_timeout",
+        "default": 60,
+        "min": 10,
+        "max": 180
+      }
+    ]
+  }
+}

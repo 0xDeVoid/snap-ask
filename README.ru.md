@@ -34,7 +34,36 @@
 - `wl-copy` (`wl-clipboard`, опционально)
 - Хотя бы один установленный и авторизованный AI CLI: `agy`, `codex`, `claude`, `qwen` или `kimi`
 
-## Быстрый старт
+## Нативный плагин для Serpantinum 2.8.0+ (рекомендуется)
+
+Этот же репозиторий является валидным **плагином Serpantinum** (`devoid.snap-ask`) — больше никаких патчей QML и поломок при обновлениях бара.
+
+```bash
+# Установка напрямую с GitHub (Unchecked: нужно дважды ввести yes)
+serpantinum plugin install 0xDeVoid/snap-ask
+
+# Или подключить локальную папку для разработки
+serpantinum plugin link .
+```
+
+Дальше:
+1. В **Settings → Plugins → Snap Ask** выбери бэкенд (`agy`, `codex`, `claude`, `qwen`, `kimi`), лимиты символов, таймаут и копирование в буфер.
+2. В **Settings → Bar → General** добавь модули **Snap Ask раскладка** и/или **Snap Ask часы** (можно вместо встроенных).
+3. Привяжи хоткеи Hyprland к IPC плагина:
+
+```lua
+hl.bind("CTRL + slash", hl.dsp.exec_cmd("serpantinum plugin ipc devoid.snap-ask ask"), { locked = true })
+hl.bind("CTRL + apostrophe", hl.dsp.exec_cmd("serpantinum plugin ipc devoid.snap-ask stop"), { locked = true })
+```
+
+Полезные команды IPC:
+```bash
+serpantinum plugin ipc devoid.snap-ask status
+serpantinum plugin ipc devoid.snap-ask demo "a"
+serpantinum plugin ipc devoid.snap-ask demo "1+ 2- 3- 4+"
+```
+
+## Быстрый старт (отдельный Hyprland / старый патчер)
 
 ```bash
 git clone https://github.com/0xDeVoid/snap-ask.git snap-ask

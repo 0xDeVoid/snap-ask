@@ -29,6 +29,14 @@ if [[ -f "$CONFIG_FILE" ]]; then
     source "$CONFIG_FILE"
 fi
 
+# Allow environment overrides (used by Serpantinum plugin mode)
+BACKEND="${SNAP_BACKEND:-$BACKEND}"
+MAX_LEN_NORMAL="${SNAP_MAX_LEN_NORMAL:-$MAX_LEN_NORMAL}"
+MAX_LEN_SILENT="${SNAP_MAX_LEN_SILENT:-$MAX_LEN_SILENT}"
+COPY_CLIPBOARD="${SNAP_COPY_CLIPBOARD:-$COPY_CLIPBOARD}"
+TIMEOUT_SECS="${SNAP_TIMEOUT_SECS:-$TIMEOUT_SECS}"
+PLUGIN_MODE="${SNAP_PLUGIN_MODE:-0}"
+
 LOCK="/tmp/snap-ask.lock"
 IMG="/tmp/snap-ask.png"
 LOG="/tmp/snap-ask.log"
@@ -117,7 +125,11 @@ if [[ "$COPY_CLIPBOARD" == "1" ]]; then
     wl-copy -t image/png < "$IMG" 9>&- 2>/dev/null || true
 fi
 
-SILENT="$(is_silent)"
+if [[ -n "${SNAP_SILENT:-}" ]]; then
+    SILENT="$SNAP_SILENT"
+else
+    SILENT="$(is_silent)"
+fi
 if [[ "$SILENT" == "1" ]]; then
     MAX_LEN="$MAX_LEN_SILENT"
 else
@@ -210,7 +222,9 @@ if [[ -z "$ANSWER" ]]; then
 fi
 
 STATUS="idle"
-if [[ "$SILENT" == "1" ]]; then
+if [[ "$PLUGIN_MODE" == "1" ]]; then
+    printf '%s\n' "$ANSWER"
+elif [[ "$SILENT" == "1" ]]; then
     # Trigger FileView reload even when answer repeats
     printf '\n' > "$ANSWER_FILE"
     sleep 0.05
