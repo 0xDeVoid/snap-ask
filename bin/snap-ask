@@ -175,9 +175,10 @@ case "$BACKEND" in
             exit 1
         fi
         PROMPT="$(build_prompt "Read the screenshot file $IMG using the Read tool. ")"
-        CLAUDE_ARGS=(-p "$PROMPT" --no-session-persistence --output-format text --allowedTools Read)
+        # Use = syntax for variadic --allowedTools / --add-dir and pass prompt after "--"
+        CLAUDE_ARGS=(-p --no-session-persistence --output-format text --allowedTools=Read --add-dir=/tmp)
         [[ -n "$CLAUDE_MODEL" ]] && CLAUDE_ARGS+=(--model "$CLAUDE_MODEL")
-        RAW="$(timeout "${TIMEOUT_SECS}s" "$CLAUDE_EXEC" "${CLAUDE_ARGS[@]}" < /dev/null 9>&- 2>"$LOG" || true)"
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$CLAUDE_EXEC" "${CLAUDE_ARGS[@]}" -- "$PROMPT" < /dev/null 9>&- 2>"$LOG" || true)"
         ;;
     qwen)
         if [[ -z "$QWEN_EXEC" ]]; then
@@ -185,9 +186,10 @@ case "$BACKEND" in
             exit 1
         fi
         PROMPT="$(build_prompt "Analyze the screenshot file @$IMG. ")"
-        QWEN_ARGS=(-p "$PROMPT")
+        # --add-dir /tmp allows reading /tmp/snap-ask.png outside cwd; -p ensures headless mode
+        QWEN_ARGS=(--add-dir /tmp --output-format text --approval-mode plan)
         [[ -n "$QWEN_MODEL" ]] && QWEN_ARGS+=(--model "$QWEN_MODEL")
-        RAW="$(timeout "${TIMEOUT_SECS}s" "$QWEN_EXEC" "${QWEN_ARGS[@]}" < /dev/null 9>&- 2>"$LOG" || true)"
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$QWEN_EXEC" "${QWEN_ARGS[@]}" -p "$PROMPT" < /dev/null 9>&- 2>"$LOG" || true)"
         ;;
     kimi)
         if [[ -z "$KIMI_EXEC" ]]; then
@@ -195,9 +197,10 @@ case "$BACKEND" in
             exit 1
         fi
         PROMPT="$(build_prompt "Read and analyze the screenshot file $IMG. ")"
-        KIMI_ARGS=(-p "$PROMPT")
+        # Do not combine -p with --yolo/--auto/--plan (documented conflict in Kimi Code CLI)
+        KIMI_ARGS=(--output-format text)
         [[ -n "$KIMI_MODEL" ]] && KIMI_ARGS+=(--model "$KIMI_MODEL")
-        RAW="$(timeout "${TIMEOUT_SECS}s" "$KIMI_EXEC" "${KIMI_ARGS[@]}" < /dev/null 9>&- 2>"$LOG" || true)"
+        RAW="$(timeout "${TIMEOUT_SECS}s" "$KIMI_EXEC" "${KIMI_ARGS[@]}" -p "$PROMPT" < /dev/null 9>&- 2>"$LOG" || true)"
         ;;
     *)
         echo "Unknown backend: $BACKEND" > "$LOG"
